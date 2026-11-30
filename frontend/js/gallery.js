@@ -1,4 +1,4 @@
-const GALLERY_API = window.location.port === '5000' ? '' : 'http://localhost:5000';
+const GALLERY_API = typeof window.getApiBase === 'function' ? window.getApiBase() : (window.location.port === '5000' ? '' : 'http://localhost:5000');
 
 function resolveMediaUrl(url) {
   if (!url) return '';

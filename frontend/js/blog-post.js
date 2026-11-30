@@ -1,4 +1,4 @@
-const BLOG_API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+const BLOG_API_BASE = typeof window.getApiBase === 'function' ? window.getApiBase() : (window.location.port === '5000' ? '' : 'http://localhost:5000');
 
 const DEFAULT_POSTS = [
   {

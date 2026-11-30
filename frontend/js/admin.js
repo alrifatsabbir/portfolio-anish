@@ -1,4 +1,4 @@
-const API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+const API_BASE = typeof window.getApiBase === 'function' ? window.getApiBase() : (window.location.port === '5000' ? '' : 'http://localhost:5000');
 
 function resolveMediaUrl(url) {
   if (!url) return '';

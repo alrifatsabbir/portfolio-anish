@@ -1,4 +1,10 @@
 /backend/.env.local
 /backend/node_modules
 /backend/seed.js
-
+.env
+**/.env
+!.env.example
+!**/.env.example
+.env*.local
+.DS_Store
+**/.DS_Store

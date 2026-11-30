@@ -1,3 +1,5 @@
+const MAIN_API_BASE = typeof window.getApiBase === 'function' ? window.getApiBase() : (window.location.port === '5000' ? '' : 'http://localhost:5000');
+
 // Mobile menu toggle
 const mobileMenuBtn = document.getElementById('mobileMenuBtn');
 const mobileMenu = document.getElementById('mobileMenu');
@@ -110,7 +112,7 @@ document.getElementById('contactForm')?.addEventListener('submit', async (e) => 
   status.textContent = 'Sending...';
 
   try {
-    const res = await fetch('http://localhost:5000/api/contact', {
+    const res = await fetch(`${MAIN_API_BASE}/api/contact`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formData),
@@ -121,7 +123,7 @@ document.getElementById('contactForm')?.addEventListener('submit', async (e) => 
     e.target.reset();
   } catch {
     status.classList.add('text-red-600');
-    status.textContent = 'Backend not connected yet (expected POST http://localhost:5000/api/contact).';
+    status.textContent = `Backend not connected yet (expected POST ${MAIN_API_BASE || window.location.origin}/api/contact).`;
   }
 });
 
@@ -215,7 +217,7 @@ function renderComments(items) {
 async function loadComments() {
   if (!commentsList) return;
   try {
-    const res = await fetch('http://localhost:5000/api/comments');
+    const res = await fetch(`${MAIN_API_BASE}/api/comments`);
     if (!res.ok) throw new Error('API unavailable');
     const data = await res.json();
     renderComments(Array.isArray(data) ? data : data.comments || []);
@@ -238,7 +240,7 @@ commentForm?.addEventListener('submit', async (e) => {
   commentStatus.textContent = 'Posting...';
 
   try {
-    const res = await fetch('http://localhost:5000/api/comments', {
+    const res = await fetch(`${MAIN_API_BASE}/api/comments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newItem),
@@ -254,204 +256,6 @@ commentForm?.addEventListener('submit', async (e) => {
     commentStatus.textContent = 'Comment posted!';
     commentForm.reset();
     loadComments();
-
-// ==================== USER LOGIN / REGISTRATION SYSTEM ====================
-const PUBLIC_API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
-
-function getSavedUser() {
-  try {
-    return JSON.parse(localStorage.getItem('portfolio_user') || 'null');
-  } catch {
-    return null;
-  }
-}
-
-function setSavedUser(user, token) {
-  if (user && token) {
-    localStorage.setItem('portfolio_user', JSON.stringify(user));
-    localStorage.setItem('user_token', token);
-  } else {
-    localStorage.removeItem('portfolio_user');
-    localStorage.removeItem('user_token');
-  }
-  updateUserNavUI();
-}
-
-function updateUserNavUI() {
-  const btn = document.getElementById('userAuthBtn');
-  const user = getSavedUser();
-  if (btn) {
-    if (user) {
-      btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-limebrand"></span><span>${escapeHtml(user.name.split(' ')[0])}</span>`;
-      btn.title = `Signed in as ${user.email}`;
-    } else {
-      btn.innerHTML = `<span>Login</span>`;
-      btn.title = 'Sign in or Create Account';
-    }
-  }
-  // Auto-fill comment name if logged in
-  const commentNameInput = document.querySelector('#commentForm input[name="name"]');
-  if (commentNameInput && user && !commentNameInput.value) {
-    commentNameInput.value = user.name;
-  }
-}
-
-function ensureUserAuthModal() {
-  if (document.getElementById('userAuthModal')) return;
-  const modal = document.createElement('div');
-  modal.id = 'userAuthModal';
-  modal.className = 'hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm items-center justify-center p-4';
-  modal.innerHTML = `
-    <div class="bg-ink text-white rounded-4xl max-w-md w-full p-8 relative shadow-2xl border border-white/10">
-      <button onclick="closeUserAuthModal()" class="absolute top-6 right-6 w-10 h-10 rounded-full bg-[#1C1C1C] flex items-center justify-center text-white hover:bg-neutral-700 transition" aria-label="Close">✕</button>
-
-      <!-- Logged-out View -->
-      <div id="userAuthFormsWrap">
-        <div class="flex items-center gap-2 mb-6">
-          <button id="userTabLogin" onclick="switchUserAuthTab('login')" class="h-9 px-5 rounded-full bg-limebrand text-ink text-sm font-semibold transition">Login</button>
-          <button id="userTabRegister" onclick="switchUserAuthTab('register')" class="h-9 px-5 rounded-full bg-[#1C1C1C] text-white/80 text-sm font-medium transition hover:bg-neutral-800">Sign Up</button>
-        </div>
-
-        <!-- Login Form -->
-        <form id="userLoginForm" class="flex flex-col gap-4">
-          <h3 class="text-2xl font-bold">Welcome back</h3>
-          <input type="email" name="email" required placeholder="Email address" class="h-12 px-4 rounded-2xl bg-[#1C1C1C] border border-white/10 text-white placeholder-white/40 focus:border-limebrand outline-none" />
-          <input type="password" name="password" required placeholder="Password" class="h-12 px-4 rounded-2xl bg-[#1C1C1C] border border-white/10 text-white placeholder-white/40 focus:border-limebrand outline-none" />
-          <button type="submit" class="h-12 rounded-full bg-limebrand text-ink font-semibold hover:brightness-95 transition mt-1">Sign In</button>
-        </form>
-
-        <!-- Register Form -->
-        <form id="userRegisterForm" class="hidden flex-col gap-4">
-          <h3 class="text-2xl font-bold">Create an account</h3>
-          <input type="text" name="name" required placeholder="Full Name" class="h-12 px-4 rounded-2xl bg-[#1C1C1C] border border-white/10 text-white placeholder-white/40 focus:border-limebrand outline-none" />
-          <input type="email" name="email" required placeholder="Email address" class="h-12 px-4 rounded-2xl bg-[#1C1C1C] border border-white/10 text-white placeholder-white/40 focus:border-limebrand outline-none" />
-          <input type="password" name="password" required minlength="6" placeholder="Password (min 6 chars)" class="h-12 px-4 rounded-2xl bg-[#1C1C1C] border border-white/10 text-white placeholder-white/40 focus:border-limebrand outline-none" />
-          <button type="submit" class="h-12 rounded-full bg-limebrand text-ink font-semibold hover:brightness-95 transition mt-1">Create Account</button>
-        </form>
-
-        <p id="userAuthStatus" class="text-xs text-center hidden mt-4"></p>
-      </div>
-
-      <!-- Logged-in Account View -->
-      <div id="userAccountWrap" class="hidden flex-col gap-4">
-        <p class="text-xs font-semibold text-limebrand uppercase tracking-wider">Signed In</p>
-        <h3 id="userAccountName" class="text-2xl font-bold"></h3>
-        <p id="userAccountEmail" class="text-sm text-white/70 -mt-2"></p>
-        <button id="userLogoutBtn" class="h-11 rounded-full bg-red-500/20 text-red-300 font-semibold hover:bg-red-500/30 transition mt-4">Logout</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) window.closeUserAuthModal();
-  });
-
-  document.getElementById('userLoginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const st = document.getElementById('userAuthStatus');
-    const body = Object.fromEntries(new FormData(e.target).entries());
-    st.className = 'text-xs text-center mt-4 text-white/70';
-    st.textContent = 'Signing in...';
-    st.classList.remove('hidden');
-    try {
-      const res = await fetch(`${PUBLIC_API_BASE}/api/user/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Login failed');
-      setSavedUser(data.user, data.token);
-      window.closeUserAuthModal();
-    } catch (err) {
-      st.className = 'text-xs text-center mt-4 text-red-400';
-      st.textContent = err.message;
-    }
-  });
-
-  document.getElementById('userRegisterForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const st = document.getElementById('userAuthStatus');
-    const body = Object.fromEntries(new FormData(e.target).entries());
-    st.className = 'text-xs text-center mt-4 text-white/70';
-    st.textContent = 'Creating account...';
-    st.classList.remove('hidden');
-    try {
-      const res = await fetch(`${PUBLIC_API_BASE}/api/user/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Registration failed');
-      setSavedUser(data.user, data.token);
-      window.closeUserAuthModal();
-    } catch (err) {
-      st.className = 'text-xs text-center mt-4 text-red-400';
-      st.textContent = err.message;
-    }
-  });
-
-  document.getElementById('userLogoutBtn').addEventListener('click', async () => {
-    await fetch(`${PUBLIC_API_BASE}/api/user/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
-    setSavedUser(null, null);
-    window.closeUserAuthModal();
-  });
-}
-
-window.switchUserAuthTab = function (tab) {
-  const loginForm = document.getElementById('userLoginForm');
-  const regForm = document.getElementById('userRegisterForm');
-  const tLogin = document.getElementById('userTabLogin');
-  const tReg = document.getElementById('userTabRegister');
-  document.getElementById('userAuthStatus')?.classList.add('hidden');
-  if (tab === 'register') {
-    loginForm.classList.add('hidden');
-    regForm.classList.remove('hidden');
-    regForm.classList.add('flex');
-    tReg.className = 'h-9 px-5 rounded-full bg-limebrand text-ink text-sm font-semibold transition';
-    tLogin.className = 'h-9 px-5 rounded-full bg-[#1C1C1C] text-white/80 text-sm font-medium transition hover:bg-neutral-800';
-  } else {
-    regForm.classList.add('hidden');
-    regForm.classList.remove('flex');
-    loginForm.classList.remove('hidden');
-    tLogin.className = 'h-9 px-5 rounded-full bg-limebrand text-ink text-sm font-semibold transition';
-    tReg.className = 'h-9 px-5 rounded-full bg-[#1C1C1C] text-white/80 text-sm font-medium transition hover:bg-neutral-800';
-  }
-};
-
-window.openUserAuthModal = function () {
-  ensureUserAuthModal();
-  const modal = document.getElementById('userAuthModal');
-  const user = getSavedUser();
-  const formsWrap = document.getElementById('userAuthFormsWrap');
-  const acctWrap = document.getElementById('userAccountWrap');
-  if (user) {
-    formsWrap.classList.add('hidden');
-    acctWrap.classList.remove('hidden');
-    acctWrap.classList.add('flex');
-    document.getElementById('userAccountName').textContent = user.name;
-    document.getElementById('userAccountEmail').textContent = user.email;
-  } else {
-    acctWrap.classList.add('hidden');
-    acctWrap.classList.remove('flex');
-    formsWrap.classList.remove('hidden');
-  }
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-};
-
-window.closeUserAuthModal = function () {
-  const modal = document.getElementById('userAuthModal');
-  if (!modal) return;
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
-};
-
-updateUserNavUI();
   } catch {
     const updated = [newItem, ...getLocalComments()];
     localStorage.setItem('portfolio_comments', JSON.stringify(updated));
@@ -465,7 +269,7 @@ updateUserNavUI();
 loadComments();
 
 // ==================== USER LOGIN / REGISTRATION SYSTEM ====================
-const PUBLIC_API_BASE = window.location.port === '5000' ? '' : 'http://localhost:5000';
+const PUBLIC_API_BASE = MAIN_API_BASE;
 
 function getSavedUser() {
   try {

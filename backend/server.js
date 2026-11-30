@@ -155,18 +155,41 @@ async function seedDefaultsIfEmpty() {
   }
 }
 
-// Connect to MongoDB and start server
-mongoose
-  .connect(MONGODB_URI)
-  .then(async () => {
-    console.log('Connected to MongoDB');
-    await seedDefaultsIfEmpty();
-    app.listen(PORT, () => {
-      console.log(`Server running at http://localhost:${PORT}`);
-      console.log(`Admin Control Center: http://localhost:${PORT}/admin`);
+// Cached MongoDB connection for both local server & Vercel serverless
+let connectPromise = null;
+async function ensureDbConnected() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!connectPromise) {
+    connectPromise = mongoose.connect(MONGODB_URI).then(async () => {
+      console.log('Connected to MongoDB');
+      await seedDefaultsIfEmpty();
     });
-  })
-  .catch((err) => {
-    console.error('MongoDB connection error:', err.message);
-    process.exit(1);
-  });
+  }
+  await connectPromise;
+}
+
+app.use('/api', async (req, res, next) => {
+  try {
+    await ensureDbConnected();
+    next();
+  } catch (err) {
+    res.status(500).json({ error: 'Database connection failed' });
+  }
+});
+
+// Connect & listen only when run directly (local dev); export app for Vercel serverless
+if (require.main === module) {
+  ensureDbConnected()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Server running at http://localhost:${PORT}`);
+        console.log(`Admin Control Center: http://localhost:${PORT}/admin`);
+      });
+    })
+    .catch((err) => {
+      console.error('MongoDB connection error:', err.message);
+      process.exit(1);
+    });
+}
+
+module.exports = app;
